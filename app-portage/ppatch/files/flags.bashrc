@@ -20,7 +20,8 @@ _iuse(){
 
 replace1flag_(){
 local v f x vv=
-for v in ${3:-LDFLAGS CFLAGS CPPFLAGS CXXFLAGS FFLAGS FCFLAGS RUSTFLAGS CARGO_RUSTCFLAGS MOZ_RUST_DEFAULT_FLAGS}; do
+for v in ${3:-LDFLAGS CFLAGS CPPFLAGS CXXFLAGS FFLAGS FCFLAGS RUSTFLAGS CARGO_RUSTCFLAGS MOZ_RUST_DEFAULT_FLAGS ${!CFLAGS_*} ${!CXXFLAGS_*} ${!CPPFLAGS_*} ${!LDFLAGS_*}}; do
+	[ -v "$v" ] && [ -n "${!v}" ] || continue
 	x=
 	for f in ${!v}; do
 		[[ "$f" == $1 ]] && f="$2"
@@ -36,6 +37,7 @@ filterflag_(){
 local p v x local f ff="$1" rr r=false
 shift
 for v in $ff; do
+    [ -v "$v" ] && [ -n "${!v}" ] || continue
     rr=
     x=
     for f in ${!v}; do
@@ -52,7 +54,7 @@ $r
 }
 
 filterflag(){
-	filterflag_ 'LDFLAGS CFLAGS CPPFLAGS CXXFLAGS FFLAGS FCFLAGS RUSTFLAGS CARGO_RUSTCFLAGS MOZ_RUST_DEFAULT_FLAGS' "${@}"
+	filterflag_ "LDFLAGS CFLAGS CPPFLAGS CXXFLAGS FFLAGS FCFLAGS RUSTFLAGS CARGO_RUSTCFLAGS MOZ_RUST_DEFAULT_FLAGS ${!CFLAGS_*} ${!CXXFLAGS_*} ${!CPPFLAGS_*} ${!LDFLAGS_*}" "${@}"
 }
 
 filterflag1(){
@@ -72,6 +74,7 @@ appendflag_(){
 	local v ff="$1"
 	shift
 	for v in $ff; do
+		[ -v "$v" ] || continue
 		export $v="${!v} $*"
 	done
 	ff="${ff//FLAGS}"
@@ -80,11 +83,11 @@ appendflag_(){
 }
 
 appendflag(){
-	appendflag_ 'CFLAGS CPPFLAGS CXXFLAGS FFLAGS FCFLAGS' "${@}"
+	appendflag_ 'CFLAGS CXXFLAGS FFLAGS FCFLAGS' "${@}"
 }
 
 appendflag1(){
-	appendflag_ 'CFLAGS CPPFLAGS CXXFLAGS FFLAGS FCFLAGS LDFLAGS' "${@}"
+	appendflag_ "CFLAGS CPPFLAGS CXXFLAGS FFLAGS FCFLAGS LDFLAGS ${!CFLAGS_*} ${!CXXFLAGS_*} ${!CPPFLAGS_*} ${!LDFLAGS_*}" "${@}"
 }
 
 appendflagrust(){
@@ -364,7 +367,7 @@ glibc)filterflag -mfpmath=387 -Wl,--no-keep-memory;;&
 glibc)_isflag -fno-omit-frame-pointer && filterflag -f{,no-}omit-frame-pointer;;& # 2.23
 cdrdao|gcr|ufraw|_gdal|dosemu|soxr|flac|libgcrypt)filterflag2 '' '-flto*';;&
 boost)filter86_32 '-flto*' '-*-lto-*' -fuse-linker-plugin -fdevirtualize-at-ltrans;;&
-libsodium|elogind|perl|autofs|dovecot|pidgin-otr|libotr)_fLTO && appendflag_ LDFLAGS -fPIC;;&
+xmlsec|libsodium|elogind|perl|autofs|dovecot|pidgin-otr|libotr)_fLTO && appendflag_ LDFLAGS -fPIC;;&
 #cmake)_fLTO && _isflag '-floop-*' '-fgraphite*' && filterflag -fipa-pta;;&
 # x86 gcc graphite ice
 gmp)filterflag -fno-move-loop-invariants;;&
@@ -421,6 +424,7 @@ seamonkey|firefox|thunderbird|spidermonkey)
 	#    appendflag_ MOZILLA_CONFIG --disable-elf-hack &&
 	#    appendflag_ LDFLAGS -Wl,-z,now -Wl,-z,relr
 
+	#appendflag1 -fno-finite-math-only
 	_fnofastmath;filterflag -Ofast -ffast-math
 	#appendflag -fexcess-precision=standard -fno-allow-store-data-races -fno-cx-limited-range
 ;;&
@@ -454,7 +458,7 @@ protobuf)filterflag -mtls-dialect=gnu2;;&
 nss)_iuse abi_x86_32 && gccve '[0-9][0-9]' && appendflag -fno-tree-slp-vectorize;;&
 # hard to figure out
 geos)_fnofastmath;filterflag -ffast-math -Ofast -Wl,--no-eh-frame-hdr;;&
-dav1d)_fLTO_f -fPIC;;&
+xmlsec|dav1d)_fLTO_f -fPIC;;&
 pixman)_iuse abi_x86_32 && replace1flag_ -mfpmath=both -mfpmath=sse;;&
 clamav)filterflag -Wl,--no-eh-frame-hdr;;&
 mdadm)appendflag -fPIC;;&

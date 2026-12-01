@@ -477,6 +477,7 @@ f3+=' -fipa-reorder-for-locality' # +lto = ICE mariadb,qtbase,sudo,ell,icewm
 f3+=' -frename-registers -fweb'
 
 i=$(cpuid2cpuflags)
+i="${c#\*/\* }"
 i1=${i%%:*}
 i=${i#*:}
 [ "$i" = "$i1" ] || echo "$i1=\"\$$i1$i\""
